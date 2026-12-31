@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca de patterns</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="transport">
+  <button id="play" class="play" type="button" aria-label="Reproducir"><i></i><span>Play</span></button>
+  <div class="field">
+    <label for="bpm">BPM</label>
+    <div class="stepper">
+      <button type="button" data-bpm="-1" aria-label="Bajar BPM">−</button>
+      <input id="bpm" type="number" min="40" max="220" inputmode="numeric">
+      <button type="button" data-bpm="1" aria-label="Subir BPM">+</button>
+    </div>
+  </div>
+  <div class="field">
+    <label for="swing">Swing <output id="swingOut" for="swing"></output></label>
+    <input id="swing" type="range" min="50" max="75">
+  </div>
+  <div class="field">
+    <label for="kit">Kit</label>
+    <select id="kit"></select>
+  </div>
+  <div class="field">
+    <label for="volume">Volumen</label>
+    <input id="volume" type="range" min="0" max="1" step="0.01">
+  </div>
+  <div class="field">
+    <label for="loops">Recorrer patterns</label>
+    <select id="loops">
+      <option value="0">No, repetir el actual</option>
+      <option value="1">Cada vuelta</option>
+      <option value="2">Cada 2 vueltas</option>
+      <option value="4">Cada 4 vueltas</option>
+      <option value="8">Cada 8 vueltas</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="midiOpen">EP-40</label>
+    <button type="button" id="midiOpen">Sin conectar</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="library" aria-label="Estilos">
+    <div id="styles"></div>
+    <div class="library-tools">
+      <button type="button" id="newStyle">Nuevo estilo</button>
+      <button type="button" id="export">Exportar</button>
+      <button type="button" id="import">Importar</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </nav>
+
+  <main>
+    <div class="title">
+      <input id="styleName" class="style-name" aria-label="Nombre del estilo" maxlength="28" spellcheck="false">
+      <div class="title-tools">
+        <select id="mode" aria-label="Cómo se arman los patterns">
+          <option value="prog">Progresión: cada uno suma al anterior</option>
+          <option value="var">Base y variaciones</option>
+        </select>
+        <button type="button" id="undo">Deshacer</button>
+        <button type="button" id="resetStyle"></button>
+      </div>
+    </div>
+
+    <div id="cards" class="cards"></div>
+
+    <section class="editor" aria-label="Secuenciador">
+      <div class="editor-head">
+        <input id="patternName" class="pattern-name" aria-label="Nombre del pattern" maxlength="40" spellcheck="false">
+        <div class="seg" id="length" role="group" aria-label="Largo">
+          <button type="button" data-len="16">1 compás</button>
+          <button type="button" data-len="32">2 compases</button>
+        </div>
+        <button type="button" id="duplicate">Duplicar</button>
+        <button type="button" id="clear">Vaciar</button>
+        <button type="button" id="remove">Borrar</button>
+      </div>
+      <div class="grid-scroll"><div id="grid" class="grid"></div></div>
+      <div class="editor-foot">
+        <div class="seg" id="brush" role="group" aria-label="Intensidad al dibujar"></div>
+        <span class="legend"><i class="new"></i><span id="legendText"></span></span>
+        <label class="check"><input type="checkbox" id="showAll"> Mostrar los 12 instrumentos</label>
+      </div>
+    </section>
+    <p class="keys"><kbd>Espacio</kbd> play <kbd>←</kbd><kbd>→</kbd> pattern <kbd>↑</kbd><kbd>↓</kbd> estilo <kbd>1</kbd>–<kbd>9</kbd> elegir pattern <kbd>Ctrl</kbd><kbd>Z</kbd> deshacer <kbd>?</kbd> pads y sonidos</p>
+  </main>
+</div>
+<dialog id="midi" aria-labelledby="midiTitle">
+  <div class="dialog-head">
+    <h2 id="midiTitle">Tocar en el EP-40</h2>
+    <button type="button" id="midiClose">Cerrar</button>
+  </div>
+  <p id="midiStatus" role="status"></p>
+  <button type="button" id="midiConnect" class="primary">Conectar</button>
+  <div id="midiSetup">
+    <div class="dialog-row">
+      <div class="field"><label for="midiPort">Puerto</label><select id="midiPort"></select></div>
+      <div class="field"><span class="label">Grupo</span><div class="seg group-seg" id="midiGroup" role="group" aria-label="Grupo"></div></div>
+    </div>
+    <label class="check"><input type="checkbox" id="midiPc"> Que suene también en la PC</label>
+    <label class="check"><input type="checkbox" id="midiClock"> Enviar clock y arranque al dar Play</label>
+    <section class="send">
+      <h3>Grabar el estilo en el EP-40</h3>
+      <p id="sendWhat"></p>
+      <div id="sendList" class="send-list" role="group" aria-label="Patterns del estilo"></div>
+      <p id="sendSetup"></p>
+      <ol id="sendSteps"></ol>
+      <p id="sendSkip" hidden></p>
+      <button type="button" id="midiSend" class="primary"></button>
+      <span id="sendStatus" role="status"></span>
+    </section>
+    <button type="button" id="midiPads">Ver y asignar los pads</button>
+  </div>
+</dialog>
+<button type="button" id="helpOpen" class="help-open" aria-label="Pads y sonidos del EP-40" title="Pads y sonidos del EP-40 (?)">?</button>
+<dialog id="help" class="help" aria-labelledby="helpTitle">
+  <div class="dialog-head">
+    <h2 id="helpTitle">Pads y sonidos del EP-40</h2>
+    <button type="button" id="helpClose">Cerrar</button>
+  </div>
+  <div class="sound-cols">
+    <section class="pad-col" aria-labelledby="padTitle">
+      <div class="dialog-head">
+        <h3 id="padTitle">Qué suena en cada pad</h3>
+        <div class="seg group-seg" id="padGroup" role="group" aria-label="Grupo"></div>
+      </div>
+      <p>Elegí el instrumento según el sample de cada pad. Tocá el pad para probarlo. Para cambiarle el sample en el EP-40, arrastrá uno desde los bancos. Si arrastrás un pad sobre otro, intercambian sus samples.</p>
+      <div class="pad-read">
+        <button type="button" id="readPads"></button>
+        <button type="button" id="suggestPads" hidden>Sugerir instrumentos</button>
+        <button type="button" id="undoPads" hidden>Volver a como estaba</button>
+        <button type="button" id="undoAssign" hidden></button>
+        <p id="padStatus" role="status"></p>
+      </div>
+      <section id="suggestion" class="send" hidden aria-labelledby="suggestTitle">
+        <h3 id="suggestTitle"></h3>
+        <ul id="suggestList" class="suggest-list"></ul>
+        <p id="suggestMissing"></p>
+        <button type="button" id="suggestApply" class="primary">Aplicar</button>
+        <button type="button" id="suggestCancel"></button>
+      </section>
+      <div id="pads" class="pads"></div>
+      <div id="skipBox" hidden>
+        <label class="check"><input type="checkbox" id="skipMissing"> No enviar los instrumentos sin sample</label>
+        <div id="skipDetail">
+          <p>Marcados: no se envían al EP-40. Tocá uno para enviarlo igual.</p>
+          <div id="skipList" class="skip-list" role="group" aria-label="Instrumentos silenciados"></div>
+        </div>
+      </div>
+    </section>
+    <section class="bank-col" aria-labelledby="bankTitle">
+      <h3 id="bankTitle">Bancos de sonidos</h3>
+      <input type="search" id="sampleSearch" class="search" placeholder="Buscar en todos los bancos" aria-label="Buscar samples por nombre o número" autocomplete="off" spellcheck="false" hidden>
+      <div id="bankView" hidden>
+        <button type="button" id="bankBack">‹ Todos los bancos</button>
+        <p id="bankInfo"></p>
+        <ol id="bankList" class="samples"></ol>
+      </div>
+      <div id="bankTable" class="bank-table"><table class="banks">
+        <thead><tr><th scope="col">Banco</th><th scope="col">Números</th><th scope="col">Samples</th></tr></thead>
+        <tbody id="banks"></tbody>
+      </table></div>
+      <div class="sample-read">
+        <button type="button" id="readSamples"></button>
+        <button type="button" id="stopSample" hidden>Detener</button>
+        <p id="readStatus" role="status"></p>
+      </div>
+    </section>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="js/patterns.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/suggest.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
